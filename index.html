@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自主學習網 - 逐題測驗與會員系統</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
+        body { background-color: #f8fafc; color: #334155; line-height: 1.6; }
+
+        header { background-color: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .nav-container { max-width: 1200px; margin: 0 auto; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 24px; font-weight: bold; color: #2563eb; text-decoration: none; }
+        .nav-links { display: flex; gap: 12px; align-items: center; }
+        .nav-links a { text-decoration: none; color: #475569; font-weight: 500; }
+        
+        .btn-login { padding: 8px 16px; border: 1px solid #2563eb; color: #2563eb; border-radius: 6px; background: transparent; cursor: pointer; font-weight: 500; }
+        .btn-register { padding: 8px 16px; background-color: #2563eb; color: white !important; border-radius: 6px; border: none; cursor: pointer; font-weight: 500; }
+        .user-status { display: none; align-items: center; gap: 10px; font-weight: bold; color: #1e293b; }
+        .btn-logout { padding: 6px 12px; border: 1px solid #cbd5e1; background: white; border-radius: 6px; cursor: pointer; color: #64748b; font-size: 13px; }
+
+        .hero { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); padding: 50px 20px; text-align: center; }
+        .hero h1 { font-size: 32px; color: #1e3a8a; margin-bottom: 12px; }
+        .hero p { font-size: 16px; color: #475569; }
+
+        .ai-quiz-section {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 30px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .section-title { text-align: center; font-size: 26px; color: #1e293b; margin-bottom: 25px; }
+
+        .quiz-controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .quiz-controls select {
+            flex: 1 1 auto;
+            padding: 10px 12px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            min-width: 120px;
+        }
+
+        .quiz-count-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        .quiz-count-group input {
+            width: 60px;
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-ai-generate {
+            padding: 10px 20px;
+            background-color: #8b5cf6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+
+        .btn-ai-generate:hover { background-color: #7c3aed; }
+
+        .quiz-card {
+            background: #f8fafc;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .quiz-header-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .quiz-question { font-size: 18px; font-weight: bold; color: #1e293b; margin-bottom: 16px; line-height: 1.5; }
+        .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+
+        .option-btn {
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+        .option-btn:disabled { cursor: not-allowed; }
+        .option-btn.correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #15803d; font-weight: bold; }
+        .option-btn.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c; }
+
+        .quiz-feedback {
+            font-weight: bold;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-top: 12px;
+            display: none;
+            font-size: 15px;
+        }
+        .feedback-correct { background: #dcfce7; color: #15803d; }
+        .feedback-wrong { background: #fee2e2; color: #b91c1c; }
+
+        .action-bar { margin-top: 20px; display: flex; justify-content: flex-end; }
+
+        .btn-next {
+            padding: 10px 24px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .result-box { text-align: center; padding: 30px 20px; }
+        .result-score { font-size: 48px; font-weight: bold; color: #2563eb; margin: 15px 0; }
+
+        /* Modal 彈窗樣式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-card {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px; right: 16px;
+            background: none; border: none;
+            font-size: 20px; color: #94a3b8;
+            cursor: pointer;
+        }
+
+        .modal-title { font-size: 22px; font-weight: bold; color: #1e293b; margin-bottom: 20px; text-align: center; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 500; color: #475569; margin-bottom: 6px; }
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .form-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 13px; }
+        .form-actions a { color: #2563eb; text-decoration: none; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .modal-footer { margin-top: 16px; text-align: center; font-size: 14px; color: #64748b; }
+        .modal-footer a { color: #2563eb; text-decoration: none; font-weight: bold; }
+
+        footer { background-color: #0f172a; color: #94a3b8; text-align: center; padding: 30px 20px; margin-top: 60px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="nav-container">
+            <a href="#" class="logo">📚 學習星空</a>
+            <div class="nav-links">
+                <a href="#quiz">AI 題庫</a>
+                <div id="auth-buttons">
+                    <button class="btn-login" onclick="openModal('login')">登入</button>
+                    <button class="btn-register" onclick="openModal('register')">免費註冊</button>
+                </div>
+                <div class="user-status" id="user-status">
+                    <span>👋 <span id="user-display-name">學員</span></span>
+                    <button class="btn-logout" onclick="logout()">登出</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <h1>免費、自主、無邊界的學習體驗</h1>
+        <p>請先登入帳號，即可享用 AI 即時生成專屬試題功能。</p>
+    </section>
+
+    <!-- AI 智慧題庫區塊 -->
+    <section class="ai-quiz-section" id="quiz">
+        <h2 class="section-title">🤖 AI 智慧題庫演練</h2>
+        
+        <div class="quiz-controls">
+            <select id="quiz-stage">
+                <optgroup label="國小階段">
+                    <option value="elem1">國小一年級</option>
+                    <option value="elem2">國小二年級</option>
+                    <option value="elem3">國小三年級</option>
+                    <option value="elem4">國小四年級</option>
+                    <option value="elem5">國小五年級</option>
+                    <option value="elem6" selected>國小六年級</option>
+                </optgroup>
+                <optgroup label="國中階段">
+                    <option value="juni1">國中七年級</option>
+                    <option value="juni2">國中八年級</option>
+                    <option value="juni3">國中九年級</option>
+                </optgroup>
+                <optgroup label="高中職階段">
+                    <option value="seni1">高中一年級</option>
+                    <option value="seni2">高中二年級</option>
+                    <option value="seni3">高中三年級</option>
+                </optgroup>
+            </select>
+
+            <select id="quiz-subject">
+                <option value="math">數學 / 代數</option>
+                <option value="science">自然 / 理化</option>
+                <option value="english">英語文</option>
+            </select>
+
+            <div class="quiz-count-group">
+                <label for="quiz-count">題數：</label>
+                <input type="number" id="quiz-count" value="3" min="1" max="10" oninput="if(value>10)value=10;if(value<1)value=1;">
+                <span>題</span>
+            </div>
+
+            <button class="btn-ai-generate" onclick="handleGenerateClick()">✨ AI 出題</button>
+        </div>
+
+        <div id="quiz-container">
+            <div style="text-align:center; color:#64748b; padding: 40px 0;" id="quiz-placeholder">
+                🔒 需登入後才能開始測驗，點擊上方「✨ AI 出題」開始練習
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal 彈窗：登入 -->
+    <div class="modal-overlay" id="modal-login">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 class="modal-title">會員登入</h3>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>電子郵件 / 帳號</label>
+                    <input type="text" id="login-email" placeholder="example@gmail.com" required>
+                </div>
+                <div class="form-group">
+                    <label>密碼</label>
+                    <input type="password" id="login-password" placeholder="請輸入密碼" required>
+                </div>
+                <div class="form-actions">
+                    <label><input type="checkbox"> 記住我</label>
+                    <a href="#" onclick="switchModal('forgot')">忘記密碼？</a>
+                </div>
+                <button type="submit" class="btn-submit">立即登入</button>
+            </form>
+            <div class="modal-footer">
+                還沒有帳號？ <a href="#" onclick="switchModal('register')">免費註冊</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 彈窗：註冊 -->
+    <div class="modal-overlay" id="modal-register">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 class="modal-title">註冊新帳號</h3>
+            <form onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>使用者姓名 / 暱稱</label>
+                    <input type="text" id="reg-name" placeholder="小明" required>
+                </div>
+                <div class="form-group">
+                    <label>電子郵件</label>
+                    <input type="email" id="reg-email" placeholder="example@gmail.com" required>
+                </div>
+                <div class="form-group">
+                    <label>設定密碼</label>
+                    <input type="password" id="reg-password" placeholder="至少 6 位數" required minlength="6">
+                </div>
+                <button type="submit" class="btn-submit">完成註冊</button>
+            </form>
+            <div class="modal-footer">
+                已有帳號？ <a href="#" onclick="switchModal('login')">點此登入</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 彈窗：忘記密碼 -->
+    <div class="modal-overlay" id="modal-forgot">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 class="modal-title">重設密碼</h3>
+            <p style="font-size:14px; color:#64748b; margin-bottom:16px; text-align:center;">請輸入註冊時的電子郵件，我們將發送重設密碼連結給你。</p>
+            <form onsubmit="handleForgot(event)">
+                <div class="form-group">
+                    <label>電子郵件</label>
+                    <input type="email" id="forgot-email" placeholder="example@gmail.com" required>
+                </div>
+                <button type="submit" class="btn-submit">發送重設郵件</button>
+            </form>
+            <div class="modal-footer">
+                返回 <a href="#" onclick="switchModal('login')">登入頁面</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 學習星空平台 | 專為每一位自主學習者打造</p>
+    </footer>
+
+    <script>
+        // 會員狀態管理
+        let isLoggedIn = false;
+        let currentUser = "";
+
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+
+        const fallbackDatabase = {
+            elem6: {
+                math: [
+                    { q: "圓形的半徑為 5 公分，圓面積約為多少平方公分？（圓周率以 3.14 計算）", options: ["31.4", "78.5", "100", "15.7"], answer: 1 },
+                    { q: "甲乙兩地距離 120 公里，開車花了 2 小時，平均時速是多少？", options: ["50 公里/時", "60 公里/時", "70 公里/時", "80 公里/時"], answer: 1 },
+                    { q: "計算 3/4 × 2/3 的結果為何？", options: ["1/2", "5/7", "6/12", "1/4"], answer: 0 }
+                ]
+            }
+        };
+
+        // 開啟 Modal
+        function openModal(type) {
+            closeModal();
+            document.getElementById(`modal-${type}`).style.display = 'flex';
+        }
+
+        // 關閉 Modal
+        function closeModal() {
+            document.querySelectorAll('.modal-overlay').forEach(el => el.style.display = 'none');
+        }
+
+        // 切換 Modal
+        function switchModal(type) {
+            openModal(type);
+        }
+
+        // 登入處理
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            currentUser = email.split('@')[0] || "使用者";
+            isLoggedIn = true;
+            updateAuthUI();
+            closeModal();
+            alert("登入成功！現在可以使用 AI 出題功能囉！");
+        }
+
+        // 註冊處理
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            currentUser = name;
+            isLoggedIn = true;
+            updateAuthUI();
+            closeModal();
+            alert("註冊成功！已為您自動登入！");
+        }
+
+        // 忘記密碼處理
+        function handleForgot(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value;
+            alert(`重設密碼連結已成功發送至 ${email}，請至信箱收信！`);
+            switchModal('login');
+        }
+
+        // 登出
+        function logout() {
+            isLoggedIn = false;
+            currentUser = "";
+            updateAuthUI();
+            document.getElementById('quiz-container').innerHTML = `
+                <div style="text-align:center; color:#64748b; padding: 40px 0;">
+                    🔒 需登入後才能開始測驗，點擊上方「✨ AI 出題」開始練習
+                </div>
+            `;
+            alert("已成功登出！");
+        }
+
+        // 更新頂部登入狀態 UI
+        function updateAuthUI() {
+            const authButtons = document.getElementById('auth-buttons');
+            const userStatus = document.getElementById('user-status');
+            const userDisplayName = document.getElementById('user-display-name');
+
+            if (isLoggedIn) {
+                authButtons.style.display = 'none';
+                userStatus.style.display = 'flex';
+                userDisplayName.innerText = currentUser;
+            } else {
+                authButtons.style.display = 'block';
+                userStatus.style.display = 'none';
+            }
+        }
+
+        // 點擊 AI 出題按鈕
+        function handleGenerateClick() {
+            if (!isLoggedIn) {
+                alert("請先登入或註冊帳號，即可享用 AI 出題服務！");
+                openModal('login');
+                return;
+            }
+            startQuiz();
+        }
+
+        async function startQuiz() {
+            const stageSelect = document.getElementById('quiz-stage');
+            const stageText = stageSelect.options[stageSelect.selectedIndex].text;
+            const stageVal = stageSelect.value;
+
+            const subjectSelect = document.getElementById('quiz-subject');
+            const subjectText = subjectSelect.options[subjectSelect.selectedIndex].text;
+            const subjectVal = subjectSelect.value;
+
+            let requestedCount = parseInt(document.getElementById('quiz-count').value) || 3;
+            if (requestedCount > 10) requestedCount = 10;
+            if (requestedCount < 1) requestedCount = 1;
+            document.getElementById('quiz-count').value = requestedCount;
+
+            const quizContainer = document.getElementById('quiz-container');
+
+            currentIndex = 0;
+            score = 0;
+            currentQuestions = [];
+
+            quizContainer.innerHTML = '<div style="text-align:center; font-weight:bold; color:#8b5cf6; padding: 40px 0;">✨ AI 正在即時生成題目，請稍候...</div>';
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+            try {
+                const response = await fetch("https://text.pollinations.ai/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        messages: [{
+                            role: "user",
+                            content: `請為「${stageText}」的「${subjectText}」科目，設計 ${requestedCount} 道單選題。只回傳純 JSON 格式陣列，不要加入任何 markdown 語法或說明文字：[{"q":"題目內容","options":["選項A","選項B","選項C","選項D"],"answer":0}]`
+                        }],
+                        model: "openai"
+                    })
+                });
+
+                clearTimeout(timeoutId);
+                const rawText = await response.text();
+                const cleanedText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+                currentQuestions = JSON.parse(cleanedText);
+            } catch (err) {
+                const localQuestions = (fallbackDatabase[stageVal] && fallbackDatabase[stageVal][subjectVal]);
+                if (localQuestions && localQuestions.length > 0) {
+                    const shuffled = [...localQuestions].sort(() => 0.5 - Math.random());
+                    currentQuestions = shuffled.slice(0, requestedCount);
+                } else {
+                    currentQuestions = Array.from({ length: requestedCount }, (_, i) => ({
+                        q: `[練習題] 這是 ${stageText} ${subjectText} 的第 ${i + 1} 題練習題：請問下列何者正確？`,
+                        options: ["正確選項 A", "錯誤選項 B", "錯誤選項 C", "錯誤選項 D"],
+                        answer: 0
+                    }));
+                }
+            }
+
+            renderSingleQuestion();
+        }
+
+        function renderSingleQuestion() {
+            const quizContainer = document.getElementById('quiz-container');
+            const qData = currentQuestions[currentIndex];
+            const totalCount = currentQuestions.length;
+
+            let optionsHTML = '';
+            qData.options.forEach((opt, optIndex) => {
+                optionsHTML += `
+                    <button class="option-btn" id="opt-btn-${optIndex}" onclick="checkSingleAnswer(${optIndex}, ${qData.answer})">
+                        ${String.fromCharCode(65 + optIndex)}. ${opt}
+                    </button>`;
+            });
+
+            const isLastQuestion = currentIndex === totalCount - 1;
+
+            quizContainer.innerHTML = `
+                <div class="quiz-card">
+                    <div class="quiz-header-bar">
+                        <span>題目 ${currentIndex + 1} / ${totalCount}</span>
+                        <span>答對題數：${score}</span>
+                    </div>
+                    <div class="quiz-question">${qData.q}</div>
+                    <div class="quiz-options">${optionsHTML}</div>
+                    <div class="quiz-feedback" id="quiz-feedback"></div>
+                    <div class="action-bar">
+                        <button class="btn-next" id="btn-next" onclick="nextQuestion()">
+                            ${isLastQuestion ? '查看測驗結果 ➔' : '下一題 ➔'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkSingleAnswer(selectedOpt, correctOpt) {
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next');
+            const optionBtns = document.querySelectorAll('.option-btn');
+
+            optionBtns.forEach(btn => btn.disabled = true);
+
+            if (selectedOpt === correctOpt) {
+                score++;
+                document.getElementById(`opt-btn-${selectedOpt}`).classList.add('correct');
+                feedbackEl.className = 'quiz-feedback feedback-correct';
+                feedbackEl.innerText = '🎉 回答正確！太棒了！';
+            } else {
+                document.getElementById(`opt-btn-${selectedOpt}`).classList.add('wrong');
+                document.getElementById(`opt-btn-${correctOpt}`).classList.add('correct');
+                feedbackEl.className = 'quiz-feedback feedback-wrong';
+                feedbackEl.innerText = `❌ 回答錯誤，正確答案是：(${String.fromCharCode(65 + correctOpt)}) ${currentQuestions[currentIndex].options[correctOpt]}`;
+            }
+
+            feedbackEl.style.display = 'block';
+            nextBtn.style.display = 'inline-block';
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                renderSingleQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            const quizContainer = document.getElementById('quiz-container');
+            const totalCount = currentQuestions.length;
+            const percentage = Math.round((score / totalCount) * 100);
+
+            quizContainer.innerHTML = `
+                <div class="quiz-card result-box">
+                    <h2>🎉 測驗完成！</h2>
+                    <p style="color:#64748b; margin-top:8px;">你已經完成本次練習</p>
+                    <div class="result-score">${score} / ${totalCount}</div>
+                    <p>正確率：<strong>${percentage}%</strong></p>
+                    <button class="btn-ai-generate" style="margin-top:20px;" onclick="startQuiz()">再測一次 🔄</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
